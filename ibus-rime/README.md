@@ -72,31 +72,34 @@ patch:
   style/horizontal: true           # 横排候选
 ```
 
-`luna_pinyin_simp.custom.yaml`（模糊音 + 用户词库）：
+`luna_pinyin_simp.custom.yaml`（只开用户词库，模糊音关闭）：
 
 ```yaml
 patch:
-  "speller/algebra/+":             # 关键是 /+ ，追加而非替换
-    - fuzz/^([zcs])h/$1/           # zh/ch/sh → z/c/s
-    - fuzz/^([zcs])([^h])/$1h$2/   # z/c/s → zh/ch/sh
-    - fuzz/^n/l/                   # n ↔ l
-    - fuzz/^l/n/
-    - fuzz/([ei])ng$/$1n/          # 单向：shen 可出「生」，sheng 不会出「神」
-    - fuzz/([a])ng$/$1n/           # 单向：dan 可出「当」，dang 不会出「但」
+  "translator/enable_user_dict": true   # 只记录词频，不做模糊匹配
+```
+
+模糊音默认关闭。Rime 没有「精确优先」，一旦开启，近似拼式会和精确拼式一起参与排序：
+例如打开 `an-ang` 后，输入 `dang` 的第一个候选可能是「但 / 丹 / 单」，整句都可能被替换。
+
+确实需要模糊音时，有两条经验：
+
+- 用 `fuzz/` 而不是 `derive/`：`fuzz` 会把生成的拼式标记为模糊，造句时精确拼式优先；
+  `derive` 生成的变体和精确拼式同权。
+- 鼻韵母只保留「少打 g」的方向（`dan` 可出「当」，`dang` 不会出「但」）。
+
+```yaml
+patch:
+  "speller/algebra/+":             # 必须用 /+ 追加
+    - fuzz/^([zcs])h/$1/
+    - fuzz/([ei])ng$/$1n/          # shen 可出「生」，sheng 不会出「神」
+    - fuzz/([a])ng$/$1n/           # dan 可出「当」，dang 不会出「但」
   "translator/enable_user_dict": true
 ```
 
 ⚠️ 必须用 `/+` 追加。`luna_pinyin` 的 `algebra` 是 `__patch:` 地图而不是列表，直接写
 `"speller/algebra": [...]` 会让 YAML 解析失败（`end of map not found`），替换式写法还会丢掉方案
 自带的简拼、拼写纠错和按键纠错。
-
-### 模糊音为什么用 fuzz、而且鼻韵母只做单向
-
-- `fuzz/` 会把生成的拼式标记为「模糊」，造句时精确拼式优先；`derive/` 生成的变体和精确拼式
-  同权，「an-ang」这种高频对立会让「丹阳市」抢走「当阳市」。
-- 鼻韵母只保留「少打 g」的方向：输入 `dan` 也能出「当 / 挡」，照顾漏打 g 的情况；但不再让
-  `dan` 打 `dang`。Rime 没有「精确优先」，反向规则会让「但 / 丹 / 单」按词频排到输入 `dang`
-  的第一位，整句都可能被换成另一个词（`dangyanshile` → 「丹阳市了」）。
 
 ### 词典里没有的短语
 

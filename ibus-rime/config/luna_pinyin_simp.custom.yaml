@@ -2,10 +2,3 @@
 # 生成时间: 2026-12-01
 patch:
   "translator/enable_user_dict": true
-  "speller/algebra/+":
-    - fuzz/^([zcs])h/$1/
-    - fuzz/^([zcs])([^h])/$1h$2/
-    - fuzz/^n/l/
-    - fuzz/^l/n/
-    - fuzz/([ei])ng$/$1n/
-    - fuzz/([a])ng$/$1n/

@@ -284,7 +284,7 @@ def main() -> int:
         horizontal = ask_yes("候选框横排显示", True)
 
         fuzzy = ask_multi(
-            "需要哪些模糊音？（不选则保持标准拼音）",
+            "需要哪些模糊音？（直接回车 = 关闭，推荐精确拼音）",
             [(k, k) for k, _ in FUZZY],
             set(),
         )
