@@ -77,16 +77,38 @@ patch:
 ```yaml
 patch:
   "speller/algebra/+":             # 关键是 /+ ，追加而非替换
-    - derive/^([zcs])h/$1/         # zh/ch/sh → z/c/s
-    - derive/^([zcs])([^h])/$1h$2/ # z/c/s → zh/ch/sh
-    - derive/([ei])n$/$1ng/        # en/in → eng/ing
-    - derive/([ei])ng$/$1n/        # eng/ing → en/in
+    - fuzz/^([zcs])h/$1/           # zh/ch/sh → z/c/s
+    - fuzz/^([zcs])([^h])/$1h$2/   # z/c/s → zh/ch/sh
+    - fuzz/^n/l/                   # n ↔ l
+    - fuzz/^l/n/
+    - fuzz/([ei])ng$/$1n/          # 单向：shen 可出「生」，sheng 不会出「神」
+    - fuzz/([a])ng$/$1n/           # 单向：dan 可出「当」，dang 不会出「但」
   "translator/enable_user_dict": true
 ```
 
 ⚠️ 必须用 `/+` 追加。`luna_pinyin` 的 `algebra` 是 `__patch:` 地图而不是列表，直接写
 `"speller/algebra": [...]` 会让 YAML 解析失败（`end of map not found`），替换式写法还会丢掉方案
 自带的简拼、拼写纠错和按键纠错。
+
+### 模糊音为什么用 fuzz、而且鼻韵母只做单向
+
+- `fuzz/` 会把生成的拼式标记为「模糊」，造句时精确拼式优先；`derive/` 生成的变体和精确拼式
+  同权，「an-ang」这种高频对立会让「丹阳市」抢走「当阳市」。
+- 鼻韵母只保留「少打 g」的方向：输入 `dan` 也能出「当 / 挡」，照顾漏打 g 的情况；但不再让
+  `dan` 打 `dang`。Rime 没有「精确优先」，反向规则会让「但 / 丹 / 单」按词频排到输入 `dang`
+  的第一位，整句都可能被换成另一个词（`dangyanshile` → 「丹阳市了」）。
+
+### 词典里没有的短语
+
+Rime 的词典不是万能，「挡严实了」这类短语可能根本不在词表里，怎么调模糊音都不会出现。
+用 `custom_phrase.txt` 固定住（编码不能带空格）：
+
+```bash
+printf '挡严实了\tdangyanshile\t100\n' >> ~/.config/ibus/rime/custom_phrase.txt
+rime_deployer --build ~/.config/ibus/rime /usr/share/rime-data ~/.config/ibus/rime/build
+```
+
+之后输入 `dangyanshile`，第一个候选就是「挡严实了」。第三列是权重，越大越靠前。
 
 想直接用这套配置：
 

@@ -7,7 +7,7 @@ ibus-rime 配置向导 —— 零依赖（只用 Python 标准库）
   · 启用哪些输入方案（简体/繁体/语句流/全拼/注音/仓颉/笔画）
   · 每页候选数
   · 候选横排 / 竖排
-  · 模糊音（zh-z/ch-c/sh-s、n-l、en-eng/in-ing、an-ang、f-h）
+  · 模糊音（zh-z/ch-c/sh-s、n-l、en-eng/in-ing、an-ang、f-h；鼻韵母单向）
   · 候选翻页键
   · 用户词库开关
   · 一键部署
@@ -51,12 +51,18 @@ SCHEMAS = [
 ]
 
 # 模糊音分组：名称 -> 代数规则
+#
+# 用 fuzz/ 而不是 derive/：fuzz 把生成的拼式标记为模糊，造句时精确拼式优先；
+# derive 生成的变体和精确拼式同权，「an-ang」这种高频对立会让「丹阳市」抢走「当阳市」。
+#
+# 鼻韵母只保留「少打 g」的方向（dang 可打 dan），不做反向。Rime 没有「精确优先」，
+# 反向规则会让「但 / 丹」抢到输入 dang 的第一个候选，正是这次踩到的坑。
 FUZZY = [
-    ("zh-z / ch-c / sh-s", ["derive/^([zcs])h/$1/", "derive/^([zcs])([^h])/$1h$2/"]),
-    ("n-l",                ["derive/^n/l/", "derive/^l/n/"]),
-    ("en-eng / in-ing",    ["derive/([ei])n$/$1ng/", "derive/([ei])ng$/$1n/"]),
-    ("an-ang",             ["derive/([a])n$/$1ng/", "derive/([a])ng$/$1n/"]),
-    ("f-h",                ["derive/^f/h/", "derive/^h/f/"]),
+    ("zh-z / ch-c / sh-s", ["fuzz/^([zcs])h/$1/", "fuzz/^([zcs])([^h])/$1h$2/"]),
+    ("n-l",                ["fuzz/^n/l/", "fuzz/^l/n/"]),
+    ("en-eng / in-ing",    ["fuzz/([ei])ng$/$1n/"]),
+    ("an-ang",             ["fuzz/([a])ng$/$1n/"]),
+    ("f-h",                ["fuzz/^f/h/", "fuzz/^h/f/"]),
 ]
 
 MANAGED_DEFAULT = {"schema_list", "menu/page_size", "style/horizontal",
